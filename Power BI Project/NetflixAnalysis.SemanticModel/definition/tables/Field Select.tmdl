@@ -1,0 +1,51 @@
+table 'Field Select'
+	lineageTag: 64cbb1ce-15b2-48f3-9833-f456eaa291d2
+
+	column 'Field Select'
+		lineageTag: 01b36023-a680-4d40-adfc-865d8dff8165
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Field Select Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Field Select Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Field Select Fields'
+		isHidden
+		lineageTag: 6279a564-5fee-4869-857a-799a0778146a
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Field Select Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Field Select Order'
+		isHidden
+		formatString: 0
+		lineageTag: 407a77cf-13cb-45ae-95d3-4b18fd975282
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Field Select' = calculated
+		mode: import
+		source =
+				{
+				    ("Content Type", NAMEOF('ContentType'[Type]), 0),
+				    ("Original Language", NAMEOF('Language'[LanguageName]), 1),
+				    ("Genre", NAMEOF('Genre'[Genre]), 2),
+				    ("Release Year", NAMEOF('ReleaseYear'[ReleaseYear]), 3),
+				    ("Decades", NAMEOF('ReleaseYear'[Decade]), 3)
+				}
+
+	annotation PBI_Id = d27720ec42134305967957259f68501d
+

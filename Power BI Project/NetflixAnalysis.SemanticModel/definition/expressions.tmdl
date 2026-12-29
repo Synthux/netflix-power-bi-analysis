@@ -1,0 +1,45 @@
+expression pProjectFolder = "C:\Users\Ali\Документы\Skydive\netflix-analysis" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2d51be25-04c1-460b-83a1-fa7aab32441f
+
+	annotation PBI_ResultType = Text
+
+	annotation PBI_NavigationStepName = Navigation
+
+expression fnReadCsv =
+		(fileName as text) as table =>
+		let
+		    Source = Csv.Document(File.Contents(pProjectFolder & "\data\ai_issue\" & fileName), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+		    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    Indexed = Table.AddIndexColumn(Headers, "SourceRow", 1, 1, Int64.Type),
+		    WithFile = Table.AddColumn(Indexed, "SourceFile", each fileName, type text)
+		in WithFile
+	lineageTag: 5fa366ae-2aff-4d0b-aaae-e0a16c38070a
+
+expression RawTitles =
+		let
+		    Movies = fnReadCsv("netflix_movies_detailed_up_to_2025.csv"),
+		    TV = fnReadCsv("netflix_tv_shows_detailed_up_to_2025.csv"),
+		    Combined = Table.Combine({Movies, TV}),
+		    TextColumns = List.RemoveItems(Table.ColumnNames(Combined), {"SourceRow"}),
+		    Trimmed = Table.TransformColumns(Combined, List.Transform(TextColumns, (c) => {c, each if _ = null then null else Text.Trim(Text.From(_)), type nullable text})),
+		    Keyed = Table.AddColumn(Trimmed, "TitleKey", each [type] & ":" & [show_id], type text)
+		in Keyed
+	lineageTag: 9c28f0ce-8b4b-495e-9115-c1bb35022c1c
+
+expression DetectedIssues =
+		let
+		    WithParse = Table.AddColumn(RawTitles, "ScoreParse", each try Number.FromText([vote_average], "en-US")),
+		    ErrorsOnly = Table.SelectRows(WithParse, each [ScoreParse][HasError]),
+		    Evidence = Table.SelectColumns(ErrorsOnly, {"TitleKey", "title", "SourceFile", "SourceRow", "vote_average", "rating"})
+		in Evidence
+	lineageTag: f3b4c783-bdc3-467f-ba32-107d497787d3
+
+expression RepairedTitles =
+		let
+		    Flagged = Table.AddColumn(RawTitles, "AIRepaired", each if Text.StartsWith([vote_average], "score=") then 1 else 0, Int64.Type),
+		    Repaired = Table.TransformColumns(Flagged, {{"vote_average", each Number.FromText(if Text.StartsWith(_, "score=") then Text.AfterDelimiter(_, "score=") else _, "en-US"), type number}}),
+		    Typed = Table.TransformColumnTypes(Repaired, {{"show_id", Int64.Type}, {"release_year", Int64.Type}, {"vote_count", Int64.Type}, {"rating", type number}, {"popularity", type number}, {"budget", type number}, {"revenue", type number}, {"date_added", type date}}, "en-US"),
+		    Validated = Table.AddColumn(Typed, "ValidatedScore", each if [vote_average] < 0 or [vote_average] > 10 or [vote_average] <> [rating] then error "Unexpected score or failed repair; inspect source" else [vote_average], type number)
+		in Validated
+	lineageTag: 5c01ad6f-c15a-402f-af19-9f324e9dae6b
+

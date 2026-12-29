@@ -1,0 +1,57 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "displayName": "RatingEvidence - hide calculation",
+  "name": "RatingEvidenceHideCalc",
+  "options": {
+    "targetVisualNames": [
+      "CalculationPanel",
+      "CalculationHeading",
+      "CalculationBody",
+      "HideCalculations",
+      "ShowCalculations"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "RatingEvidence",
+    "sections": {
+      "RatingEvidence": {
+        "visualContainers": {
+          "CalculationPanel": {
+            "singleVisual": {
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "CalculationHeading": {
+            "singleVisual": {
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "CalculationBody": {
+            "singleVisual": {
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "HideCalculations": {
+            "singleVisual": {
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "ShowCalculations": {
+            "singleVisual": {}
+          }
+        }
+      }
+    }
+  }
+}

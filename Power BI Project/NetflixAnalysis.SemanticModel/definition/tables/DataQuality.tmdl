@@ -1,0 +1,27 @@
+table DataQuality
+	isHidden
+	lineageTag: 2acf88f8-3c3b-4e7c-a45d-c2fd61408add
+
+	column Check
+		dataType: string
+		lineageTag: 59de5fbd-709e-4516-b1dd-ec6a087fd87d
+		summarizeBy: none
+		sourceColumn: Check
+
+	column Value
+		dataType: int64
+		lineageTag: 5216156a-f76f-4a8a-9c5e-7ec70ce85a31
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition DataQuality = m
+		mode: import
+		source =
+				let
+				    RawCount = Table.RowCount(RawTitles),
+				    CleanCount = Table.RowCount(Titles),
+				    Detected = Table.RowCount(DetectedIssues),
+				    Repaired = List.Sum(Titles[AIRepaired]),
+				    Audit = #table(type table [Check=text, Value=Int64.Type], {{"Source rows", RawCount}, {"Detected injected errors", Detected}, {"Repaired injected errors", Repaired}, {"Duplicate keys removed", RawCount-CleanCount}, {"Clean titles", CleanCount}})
+				in Audit
+

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "displayName": "OpportunityLens - show calculation",
+  "name": "OpportunityLensShowCalc",
+  "options": {
+    "targetVisualNames": [
+      "CalculationPanel",
+      "CalculationHeading",
+      "CalculationBody",
+      "HideCalculations",
+      "ShowCalculations"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "OpportunityLens",
+    "sections": {
+      "OpportunityLens": {
+        "visualContainers": {
+          "CalculationPanel": {
+            "singleVisual": {}
+          },
+          "CalculationHeading": {
+            "singleVisual": {}
+          },
+          "CalculationBody": {
+            "singleVisual": {}
+          },
+          "HideCalculations": {
+            "singleVisual": {}
+          },
+          "ShowCalculations": {
+            "singleVisual": {
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

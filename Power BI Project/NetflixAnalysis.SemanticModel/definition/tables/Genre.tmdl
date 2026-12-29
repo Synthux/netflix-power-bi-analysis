@@ -1,0 +1,13 @@
+table Genre
+	lineageTag: 36ef132d-c364-4eae-a804-60ba04e962ae
+
+	column Genre
+		dataType: string
+		lineageTag: e1f3730c-bb11-45cf-9121-f4efe503d3b5
+		summarizeBy: none
+		sourceColumn: Genre
+
+	partition Genre = m
+		mode: import
+		source = let Source = Table.Distinct(Table.SelectColumns(TitleGenre, {"Genre"})) in Source
+

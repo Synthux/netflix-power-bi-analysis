@@ -1,0 +1,130 @@
+table _Measures
+	lineageTag: 6d27cf87-77d1-40f5-9b4c-09ac5b2581cf
+
+	/// Distinct type-qualified titles after duplicate resolution.
+	measure Titles = COUNTROWS(Titles)
+		formatString: #,0
+		lineageTag: 009e5ec4-b65c-4b6d-83c0-e0f8e0f7c990
+
+	/// Titles with positive votes and a positive score.
+	measure 'Rated Titles' = COUNTROWS(FILTER(Titles, NOT ISBLANK(Titles[Score])))
+		formatString: #,0
+		lineageTag: 84b1d2e6-416b-4dc7-a9b6-43710571bd5a
+
+	/// Heuristic eligibility rule: at least 100 votes and a valid positive score.
+	measure 'Reliable Titles' = CALCULATE([Titles], KEEPFILTERS(Titles[IsReliable] = 1))
+		formatString: #,0
+		lineageTag: d82db063-dae2-4682-81c7-34d905ce4b0b
+
+	/// Eligible titles divided by all titles in the current filters.
+	measure 'Reliable Coverage' = DIVIDE([Reliable Titles], [Titles])
+		formatString: 0.0%
+		lineageTag: eef3d595-f592-4a80-892a-3294e13e00c1
+
+	/// Equal title weights; unknown scores excluded.
+	measure 'Mean Score' = AVERAGE(Titles[Score])
+		formatString: 0.00
+		lineageTag: a9aa1214-391e-4ae1-9fb6-78741a3dfbb3
+
+	/// Equal title weights among eligible titles; no statistical confidence claim.
+	measure 'Reliable Mean Score' = CALCULATE([Mean Score], KEEPFILTERS(Titles[IsReliable] = 1))
+		formatString: 0.00
+		lineageTag: 01541868-9b28-416f-abc0-82d167e87ac8
+
+	/// Vote weighted score. Popular titles can dominate; not an average Netflix viewer rating.
+	measure 'Weighted Score' = VAR Rated = FILTER(Titles, NOT ISBLANK(Titles[Score])) RETURN DIVIDE(SUMX(Rated, Titles[Score] * Titles[VoteCount]), SUMX(Rated, Titles[VoteCount]))
+		formatString: 0.00
+		lineageTag: c7ce074c-9eac-41df-8473-b3766b58b04c
+
+	/// Typical evidence volume; robust to very large titles.
+	measure 'Median Votes' = MEDIAN(Titles[VoteCount])
+		formatString: #,0
+		lineageTag: 450df87d-8cc4-46bb-9652-fccd9795efec
+
+	/// Source popularity index, not view counts; timestamp and definition unverified.
+	measure 'Median Popularity' = MEDIAN(Titles[Popularity])
+		formatString: 0.00
+		lineageTag: c1c27b45-d965-49bf-a3e0-99435631bc0a
+
+	/// Distinct original-language codes in the current filters.
+	measure Languages = DISTINCTCOUNT(Titles[LanguageCode])
+		formatString: #,0
+		lineageTag: 1d4ced4f-52e5-49ac-83ca-757b3b212a1e
+
+	/// English-original titles as a share of titles in the selected scope.
+	measure 'English Share' = DIVIDE(CALCULATE([Titles], KEEPFILTERS('Language'[LanguageCode] = "en")), [Titles])
+		formatString: 0.0%
+		lineageTag: 91c2b900-980e-4929-830d-09c77ced6a92
+
+	/// Non-English original-language titles, not dubbing or subtitle availability.
+	measure 'Non English Share' = DIVIDE(CALCULATE([Titles], KEEPFILTERS('Language'[LanguageCode] <> "en")), [Titles])
+		formatString: 0.0%
+		lineageTag: 8f68043a-2693-4876-8884-c3532b79e6ce
+
+	/// Returns blank for title rows failing the vote threshold.
+	measure 'Qualified Title Score' = IF([Reliable Titles] > 0, [Reliable Mean Score])
+		formatString: 0.00
+		lineageTag: 268f8496-1213-43c4-b509-2cd633c65a94
+
+	/// Votes for eligible title rows.
+	measure 'Qualified Title Votes' = IF([Reliable Titles] > 0, SUM(Titles[VoteCount]))
+		formatString: #,0
+		lineageTag: 8dfcb1f0-0aa8-475c-a5c8-611a59776029
+
+	/// Segment comparison shown only when at least 100 eligible titles support the mean.
+	measure 'Comparison Score' = IF([Reliable Titles] >= 100, [Reliable Mean Score])
+		formatString: 0.00
+		lineageTag: 1c61a33b-ef25-47a6-a983-5f96c2ad79f1
+
+	/// Detected parse failures in the isolated exercise CSVs.
+	measure 'Injected Errors' = CALCULATE(MAX(DataQuality[Value]), DataQuality[Check] = "Detected injected errors")
+		formatString: 0
+		lineageTag: 91a08637-a215-4e70-8969-f1d33ef42074
+
+	/// Injected errors repaired in the title table.
+	measure 'Repaired Errors' = CALCULATE(MAX(DataQuality[Value]), DataQuality[Check] = "Repaired injected errors")
+		formatString: 0
+		lineageTag: 00dd7282-9514-42c0-9771-b3039b1c129c
+
+	/// Repeated within-type IDs removed using a deterministic snapshot preference.
+	measure 'Duplicate Keys Removed' = CALCULATE(MAX(DataQuality[Value]), DataQuality[Check] = "Duplicate keys removed")
+		formatString: 0
+		lineageTag: 557ca7f4-86e4-459b-847e-eee2c02f81cd
+
+	/// Dynamic scope-aware summary.
+	measure 'Mix Narrative' = FORMAT([Titles], "#,0") & " titles in this selection; " & FORMAT([Non English Share], "0.0%") & " have a non-English original-language code. Counts describe the supplied sample, not Netflix catalog growth."
+		lineageTag: 6d23bca1-a57b-43e6-919b-6a866663e4d7
+
+	/// Dynamic evidence note that responds to report filters.
+	measure 'Evidence Narrative' = FORMAT([Reliable Titles], "#,0") & " of " & FORMAT([Titles], "#,0") & " selected titles meet the 100-vote rule (" & FORMAT([Reliable Coverage], "0.0%") & "). Use the score and coverage together; the threshold does not remove selection bias."
+		lineageTag: cd4e693b-5560-473c-bbf0-f89ff2bc778d
+
+	measure 'Below Vote Rule' = [Titles] - [Reliable Titles]
+		formatString: #,0
+		lineageTag: 45d05b70-78b7-4b66-8c1e-84e9e2663b7f
+
+	measure 'Evidence Gap' = IF([Titles] > 0, 1 - [Reliable Coverage])
+		formatString: 0.0%
+		lineageTag: eb68a364-717a-4bc2-bdca-10c54e396474
+
+	measure 'Score Weighting Gap' = [Weighted Score] - [Mean Score]
+		formatString: +0.00;-0.00;0.00
+		lineageTag: 056288d2-7948-4a7e-b468-cf78d5168db3
+
+	measure 'Selected Language' = SELECTEDVALUE('Language'[LanguageName], "All selected languages")
+		lineageTag: b7cdc80f-9073-4bb4-849e-16cf99e1f52f
+
+	measure 'Calculation Text' = "ELIGIBLE TITLES = valid positive score and at least 100 votes." & UNICHAR(10) & "COVERAGE = eligible titles / all titles in the current selection." & UNICHAR(10) & "ELIGIBLE MEAN = sum of eligible scores / eligible title count; each title has equal weight." & UNICHAR(10) & "LANGUAGE / GENRE COMPARISON = eligible mean, shown only with 100+ eligible titles in that segment." & UNICHAR(10) & "A vote threshold is a screening rule, not a confidence interval. Zero-vote or zero-score rows are excluded from score averages."
+		lineageTag: 6e1027d5-d67a-49aa-8e46-5143eaf78d6b
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: af1c80c8-9230-4d8e-bc2d-29e1b9be9a9b
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition _Measures = m
+		mode: import
+		source = #table(type table [Placeholder = text], {{"Measures"}})
+

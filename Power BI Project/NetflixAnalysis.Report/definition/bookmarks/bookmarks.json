@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+  "items": [
+    {
+      "name": "StoryStart"
+    },
+    {
+      "name": "b4f58f6484d3c938940f"
+    },
+    {
+      "name": "ContentMixShowCalc"
+    },
+    {
+      "name": "ContentMixHideCalc"
+    },
+    {
+      "name": "RatingEvidenceShowCalc"
+    },
+    {
+      "name": "RatingEvidenceHideCalc"
+    },
+    {
+      "name": "OpportunityLensShowCalc"
+    },
+    {
+      "name": "OpportunityLensHideCalc"
+    }
+  ]
+}

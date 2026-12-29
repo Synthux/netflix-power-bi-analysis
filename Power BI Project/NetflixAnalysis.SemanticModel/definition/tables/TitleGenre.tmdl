@@ -1,0 +1,30 @@
+table TitleGenre
+	isHidden
+	lineageTag: f33ab1b6-13b4-4920-a058-04198c80844a
+
+	column TitleKey
+		dataType: string
+		lineageTag: 19f79dbd-f0ea-48f0-8348-114f57943e7c
+		summarizeBy: none
+		sourceColumn: TitleKey
+
+	column Genre
+		dataType: string
+		lineageTag: 3fa71edb-4be8-4ce3-889c-2606b05e642f
+		summarizeBy: none
+		sourceColumn: Genre
+
+	partition TitleGenre = m
+		mode: import
+		source =
+				let
+				    Source = Table.SelectColumns(Titles, {"TitleKey", "Genres"}),
+				    Lists = Table.TransformColumns(Source, {{"Genres", each List.Distinct(List.Transform(Text.Split(_, ","), Text.Trim)), type list}}),
+				    Expanded = Table.ExpandListColumn(Lists, "Genres"),
+				    Renamed = Table.RenameColumns(Expanded, {{"Genres", "Genre"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Genre", type text}}),
+				    Distinct = Table.Distinct(Typed)
+				in Distinct
+
+	annotation PBI_ResultType = Exception
+

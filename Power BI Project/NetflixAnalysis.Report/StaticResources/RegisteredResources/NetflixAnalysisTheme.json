@@ -1,0 +1,31 @@
+{
+  "name": "NetflixAnalysisTheme.json",
+  "dataColors": [
+    "#E50914",
+    "#B3B3B3",
+    "#F5F5F1",
+    "#B20710",
+    "#777777",
+    "#CC6666"
+  ],
+  "background": "#141414",
+  "foreground": "#F5F5F1",
+  "tableAccent": "#E50914",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 13,
+      "color": "#F5F5F1"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#B3B3B3"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 30,
+      "color": "#F5F5F1"
+    }
+  }
+}

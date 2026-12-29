@@ -1,0 +1,25 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+
+annotation PBI_QueryOrder = ["pProjectFolder","fnReadCsv","RawTitles","DetectedIssues","RepairedTitles","Titles","TitleGenre","Genre","ReleaseYear","ContentType","Language","DataQuality","_Measures"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Titles
+ref table TitleGenre
+ref table Genre
+ref table ReleaseYear
+ref table ContentType
+ref table Language
+ref table DataQuality
+ref table _Measures
+ref table 'Field Select'
+
+ref cultureInfo en-US
+

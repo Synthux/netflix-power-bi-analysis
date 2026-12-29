@@ -1,0 +1,24 @@
+table Language
+	lineageTag: c8896e3b-0d7b-40a2-b8df-9a4185e095d5
+
+	column LanguageCode
+		dataType: string
+		lineageTag: 6c77aaa7-ccd7-4199-b88c-b04ff2a4a917
+		summarizeBy: none
+		sourceColumn: LanguageCode
+
+	column LanguageName
+		dataType: string
+		lineageTag: 07932d12-112a-4d7c-94d7-2dbe03a36f4e
+		summarizeBy: none
+		sourceColumn: LanguageName
+
+	partition Language = m
+		mode: import
+		source =
+				let
+				    Source = Table.Distinct(Table.SelectColumns(Titles, {"LanguageCode"})),
+				    Names = [en="English", zh="Chinese", ja="Japanese", ko="Korean", es="Spanish", fr="French", de="German", hi="Hindi", tl="Tagalog", pt="Portuguese", ru="Russian", it="Italian", tr="Turkish", ar="Arabic", nl="Dutch", th="Thai", ta="Tamil", sv="Swedish", da="Danish", id="Indonesian"],
+				    Named = Table.AddColumn(Source, "LanguageName", each Record.FieldOrDefault(Names, [LanguageCode], [LanguageCode]), type text)
+				in Named
+

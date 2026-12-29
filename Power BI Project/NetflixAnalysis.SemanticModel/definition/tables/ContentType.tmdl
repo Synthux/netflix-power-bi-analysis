@@ -1,0 +1,13 @@
+table ContentType
+	lineageTag: a9b7eab5-4ce0-4098-bab6-46e662852855
+
+	column Type
+		dataType: string
+		lineageTag: 4c7c070c-5758-4d21-abb6-0344b6415be7
+		summarizeBy: none
+		sourceColumn: Type
+
+	partition ContentType = m
+		mode: import
+		source = let Source = Table.Distinct(Table.SelectColumns(Titles, {"Type"})) in Source
+

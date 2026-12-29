@@ -1,0 +1,21 @@
+relationship 7249385b-771d-5dd1-8675-b9d0a3eadc18
+	fromColumn: Titles.ReleaseYear
+	toColumn: ReleaseYear.ReleaseYear
+
+relationship c95a5ffe-6022-5b46-a67d-5e65b0b5fb19
+	fromColumn: Titles.LanguageCode
+	toColumn: Language.LanguageCode
+
+relationship be92a414-4e88-57b3-bcc0-03247e02a68c
+	fromColumn: Titles.Type
+	toColumn: ContentType.Type
+
+relationship 3294280d-6ad0-5d8f-aa22-4a371c163073
+	fromColumn: TitleGenre.Genre
+	toColumn: Genre.Genre
+
+relationship 79d578a9-1149-5b60-9e2a-3781c885ca52
+	crossFilteringBehavior: bothDirections
+	fromColumn: TitleGenre.TitleKey
+	toColumn: Titles.TitleKey
+

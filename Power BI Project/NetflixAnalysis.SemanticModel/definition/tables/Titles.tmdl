@@ -1,0 +1,153 @@
+table Titles
+	lineageTag: a209cb79-848c-41b2-8f93-20527eed04d5
+
+	/// Content type plus source ID. Movie and TV IDs overlap and cannot be used alone.
+	column TitleKey
+		dataType: string
+		isHidden
+		lineageTag: 102ccb18-e97b-4161-87d9-eeabab57c888
+		summarizeBy: none
+		sourceColumn: TitleKey
+
+	column ShowID
+		dataType: int64
+		isHidden
+		lineageTag: 7eb941aa-61cd-4fc2-ae33-5a7198a9c983
+		summarizeBy: none
+		sourceColumn: ShowID
+
+	column Type
+		dataType: string
+		lineageTag: 59a88768-8e2b-4a93-b47a-83e14d625339
+		summarizeBy: none
+		sourceColumn: Type
+
+	column Title
+		dataType: string
+		lineageTag: 64516d1e-82cf-4a0a-8681-df29438933b6
+		summarizeBy: none
+		sourceColumn: Title
+
+	column Director
+		dataType: string
+		lineageTag: b5e703ef-d339-4154-a1ba-548b00381f86
+		summarizeBy: none
+		sourceColumn: Director
+
+	/// Unsplit source production-country list. Not country of Netflix availability.
+	column Country
+		dataType: string
+		lineageTag: dfc0e6f5-2eee-40b4-b212-20a6562e84a0
+		summarizeBy: none
+		sourceColumn: Country
+
+	column LanguageCode
+		dataType: string
+		isHidden
+		lineageTag: 59700a77-25a3-4fcd-9c60-50e7d04d878b
+		summarizeBy: none
+		sourceColumn: LanguageCode
+
+	column ReleaseYear
+		dataType: int64
+		isHidden
+		lineageTag: f48a925c-b5db-4833-81ee-70592c5517d4
+		summarizeBy: none
+		sourceColumn: ReleaseYear
+
+	/// Original date_added field. Meaning is unverified; not used as Netflix acquisition date.
+	column SourceDate
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 62e5acbd-4f98-4c88-a409-fb2e5c6c7b86
+		summarizeBy: none
+		sourceColumn: SourceDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column VoteCount
+		dataType: int64
+		lineageTag: a367aa93-08dc-4fe1-b55c-c0fea44063c3
+		summarizeBy: none
+		sourceColumn: VoteCount
+
+	/// Original vote_average after repair. Zero scores or zero votes become blank; valid range 0 to 10.
+	column Score
+		dataType: double
+		lineageTag: e31e0623-dbae-472d-b66f-109888f65029
+		summarizeBy: none
+		sourceColumn: Score
+
+	/// Unverified source index and extraction date. Does not represent Netflix viewing.
+	column Popularity
+		dataType: double
+		lineageTag: e1b2ec76-456c-4776-9c03-1d81b0833407
+		summarizeBy: none
+		sourceColumn: Popularity
+
+	column Genres
+		dataType: string
+		lineageTag: e9360acb-1404-445b-a811-160532e7ab77
+		summarizeBy: none
+		sourceColumn: Genres
+
+	/// 1 when VoteCount >= 100 and Score is present. A screening heuristic, not statistical reliability.
+	column IsReliable
+		dataType: int64
+		lineageTag: 0a722835-c03e-47ba-a606-545e6581bc9f
+		summarizeBy: none
+		sourceColumn: IsReliable
+
+	/// Positive source movie budget only. Zero treated as unknown; currency and financial scope unverified.
+	column Budget
+		dataType: double
+		lineageTag: d312d716-2f23-4d0b-8d93-14248cf5657c
+		summarizeBy: none
+		sourceColumn: Budget
+
+	/// Positive source movie revenue only. Zero treated as unknown; not Netflix revenue.
+	column Revenue
+		dataType: double
+		lineageTag: eace3ad0-4400-4c37-ab34-c4542b96a58f
+		summarizeBy: none
+		sourceColumn: Revenue
+
+	column AIRepaired
+		dataType: int64
+		isHidden
+		lineageTag: 6ae90184-5f4e-4bbc-9763-ee228f8e4edc
+		summarizeBy: none
+		sourceColumn: AIRepaired
+
+	column SourceFile
+		dataType: string
+		isHidden
+		lineageTag: 98314a6f-2503-4fb2-9ae4-e3976e202bc0
+		summarizeBy: none
+		sourceColumn: SourceFile
+
+	column SourceRow
+		dataType: int64
+		isHidden
+		lineageTag: d3319585-1364-496e-9d8d-27fc65794e5f
+		summarizeBy: none
+		sourceColumn: SourceRow
+
+	partition Titles = m
+		mode: import
+		source =
+				let
+				    Source = RepairedTitles,
+				    // Deterministic choice among repeated snapshots. Buffer preserves sort for Distinct.
+				    Sorted = Table.Sort(Source, {{"vote_count", Order.Descending}, {"popularity", Order.Descending}, {"SourceFile", Order.Ascending}, {"SourceRow", Order.Ascending}}),
+				    Deduplicated = Table.Distinct(Table.Buffer(Sorted), {"TitleKey"}),
+				    WithScore = Table.AddColumn(Deduplicated, "Score", each if [vote_count] <= 0 or [ValidatedScore] <= 0 then null else [ValidatedScore], type nullable number),
+				    WithReliable = Table.AddColumn(WithScore, "IsReliable", each if [vote_count] >= 100 and [Score] <> null then 1 else 0, Int64.Type),
+				    Unknowns = Table.TransformColumns(WithReliable, List.Transform({"director", "country", "genres"}, (c) => {c, each if _ = null or _ = "" then "Unknown" else _, type text})),
+				    FinancialUnknowns = Table.TransformColumns(Unknowns, {{"budget", each if _ = null or _ <= 0 then null else _, type nullable number}, {"revenue", each if _ = null or _ <= 0 then null else _, type nullable number}}),
+				    Selected = Table.SelectColumns(FinancialUnknowns, {"TitleKey", "show_id", "type", "title", "director", "country", "language", "release_year", "date_added", "vote_count", "Score", "popularity", "genres", "IsReliable", "budget", "revenue", "AIRepaired", "SourceFile", "SourceRow"}),
+				    Renamed = Table.RenameColumns(Selected, {{"show_id", "ShowID"}, {"type", "Type"}, {"title", "Title"}, {"director", "Director"}, {"country", "Country"}, {"language", "LanguageCode"}, {"release_year", "ReleaseYear"}, {"date_added", "SourceDate"}, {"vote_count", "VoteCount"}, {"popularity", "Popularity"}, {"genres", "Genres"}, {"budget", "Budget"}, {"revenue", "Revenue"}})
+				in Renamed
+
+	annotation PBI_ResultType = Table
+
